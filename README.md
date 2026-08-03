@@ -3,7 +3,7 @@
 Write short scripts. Watch the turtle draw at once.
 
 Turtleyard is a compact Pharo environment for turtle graphics.
-You write small scripts with move, turn, pen, repeat, and procedure commands.
+You write small scripts with move, turn, pen, color, repeat, and procedure commands.
 The turtle draws its path in a live window as the script runs.
 Export any drawing to a PNG file with one call.
 
@@ -11,6 +11,8 @@ Export any drawing to a PNG file with one call.
 
 - Move and turn a turtle with readable commands.
 - Lift and lower the pen without losing position.
+- Set the pen to any color from a named palette.
+- Set the pen width and choose a solid or dashed line.
 - Repeat a block a fixed number of times.
 - Define named procedures and call them by name.
 - Expand L-system rules into turtle paths.
@@ -22,10 +24,13 @@ Export any drawing to a PNG file with one call.
 | Layer | Responsibility |
 | --- | --- |
 | `TYTurtle` | Tracks position, heading, pen state, and drawn segments. |
+| `TYTurtleSegment` | Stores one line with its color, width, and style. |
 | `TYScriptLexer` | Splits script text into tokens. |
 | `TYScriptParser` | Builds a command tree from tokens. |
 | `TYScriptProgram` | Runs commands, repeats, and procedures. |
+| `TYColorPalette` | Maps color names to Pharo colors. |
 | `TYLSystem` | Expands rules and interprets turtle symbols. |
+| `TYTurtleRenderer` | Draws the path with colors, widths, and styles. |
 | `TYTurtleMorph` | Shows the current path in a live window. |
 | `TYImageExporter` | Renders a path to a PNG file. |
 
@@ -51,6 +56,16 @@ turtle := TYTurtle new.
 program := TYScriptProgram fromFile: 'examples/square.ty'.
 program runLiveOn: turtle.
 TYImageExporter exportTurtle: turtle to: 'output/square.png' extent: 640 @ 480.
+```
+
+Draw the colored spiral sample:
+
+```smalltalk
+| turtle program |
+turtle := TYTurtle new.
+program := TYScriptProgram fromFile: 'examples/colors.ty'.
+program runLiveOn: turtle.
+TYImageExporter exportTurtle: turtle to: 'output/colors.png' extent: 640 @ 480.
 ```
 
 Draw the Koch snowflake sample:
@@ -80,13 +95,26 @@ forward 80
 right 90
 pen up
 pen down
+color red
+width 3
+style dashed
 ```
 
 - `move` aliases `forward`.
 - `back` moves in reverse.
 - `left` and `right` turn in degrees.
 - `pen up` and `pen down` lift and lower the pen.
+- `color <name>` sets the pen color.
+- `width <number>` sets the pen width.
+- `style solid` or `style dashed` sets the line style.
 - `#` starts a comment to the end of the line.
+
+Available colors:
+
+```text
+black white gray grey red orange yellow green
+blue purple pink brown cyan magenta
+```
 
 Repeat a block with square brackets:
 
@@ -130,6 +158,11 @@ The square fixture draws five segments.
 The first segment runs from `0@0` to `80@0`.
 The demo writes `output/square.png`.
 
+The colors fixture draws four squares with different pens.
+Each square uses a distinct color and width.
+The last square uses dashed lines.
+The demo writes `output/colors.png`.
+
 The Koch fixture expands its axiom twice before drawing.
 The final string has 112 symbols and 48 forward moves.
 The demo writes `output/koch.png`.
@@ -142,8 +175,8 @@ Run the SUnit suite with a Pharo 13 image:
 pharo --headless Pharo.image st scripts/run-tests.st
 ```
 
-The suite has 33 tests.
-It covers turtle path math, script parsing, L-system expansion, and PNG export.
+The suite has 51 tests.
+It covers turtle path math, script parsing, L-system expansion, PNG export, and pen styles.
 All tests pass on Pharo 13.1.
 
 GitHub Actions runs the same command on every push.
@@ -151,15 +184,20 @@ It also runs the demo and checks the exported PNG files.
 
 ## Limitations
 
-- The first release uses one pen color and one line width.
 - The language has no variables, arithmetic, or conditionals.
 - The live window needs a graphical Pharo session.
 - The live window does not edit scripts.
 - Procedures cannot recurse.
+- Dashed lines use a fixed dash pattern.
 
 ## Roadmap
 
-- Add named colors and line styles as an independent release.
+### Complete
+
+- Named colors, pen widths, and solid or dashed line styles.
+
+### Remaining
+
 - Add a script editor with step controls as an independent release.
 - Add variables and arithmetic as an independent release.
 - Add a preset library of L-systems as an independent release.

@@ -87,6 +87,46 @@ testStateCapturesPenState
     state := turtle state.
     self deny: state isPenDown.
     self assert: state position equals: 0 @ 0
+!
+
+testDefaultPenAppearance
+    self assert: turtle penColor equals: Color black.
+    self assert: turtle penWidth equals: 2.
+    self assert: turtle penStyle equals: #solid
+!
+
+testSegmentRecordsPenAppearance
+    turtle penColor: Color red.
+    turtle penWidth: 5.
+    turtle penStyle: #dashed.
+    turtle forward: 10.
+    self assert: turtle segments first color equals: Color red.
+    self assert: turtle segments first width equals: 5.
+    self assert: turtle segments first style equals: #dashed
+!
+
+testPenAppearanceDoesNotAffectOldSegments
+    turtle forward: 10.
+    turtle penColor: Color blue.
+    turtle penWidth: 4.
+    turtle forward: 10.
+    self assert: turtle segments first color equals: Color black.
+    self assert: turtle segments second color equals: Color blue.
+    self assert: turtle segments second width equals: 4
+!
+
+testResetRestoresDefaultPenAppearance
+    turtle penColor: Color red.
+    turtle penWidth: 7.
+    turtle penStyle: #dashed.
+    turtle reset.
+    self assert: turtle penColor equals: Color black.
+    self assert: turtle penWidth equals: 2.
+    self assert: turtle penStyle equals: #solid
+!
+
+testNegativePenWidthRaisesError
+    self should: [turtle penWidth: -1] raise: TYSyntaxError
 ! !
 
 TestCase subclass: #TYScriptProgramTest
@@ -181,6 +221,53 @@ testTurnKeywordsAreParsed
     self assert: (turtle position x closeTo: 0.0).
     self assert: (turtle position y closeTo: 5.0).
     self assert: (turtle heading closeTo: 45.0)
+!
+
+testColorCommandSetsPenColor
+    | program |
+    program := TYScriptProgram parse: 'color red forward 10'.
+    program runOn: turtle.
+    self assert: turtle penColor equals: Color red.
+    self assert: turtle segments first color equals: Color red
+!
+
+testColorNameIgnoresCase
+    | program |
+    program := TYScriptProgram parse: 'color GREY forward 10'.
+    program runOn: turtle.
+    self assert: turtle penColor equals: Color gray
+!
+
+testWidthCommandSetsPenWidth
+    | program |
+    program := TYScriptProgram parse: 'width 4 forward 10'.
+    program runOn: turtle.
+    self assert: turtle penWidth equals: 4.
+    self assert: turtle segments first width equals: 4
+!
+
+testStyleCommandSetsPenStyle
+    | program |
+    program := TYScriptProgram parse: 'style dashed forward 10'.
+    program runOn: turtle.
+    self assert: turtle penStyle equals: #dashed.
+    self assert: turtle segments first style equals: #dashed
+!
+
+testMissingColorRaisesError
+    self should: [TYScriptProgram parse: 'color'] raise: TYSyntaxError
+!
+
+testUnknownColorRaisesError
+    self should: [TYScriptProgram parse: 'color teal forward 10'] raise: TYSyntaxError
+!
+
+testNegativeWidthRaisesError
+    self should: [TYScriptProgram parse: 'width -2 forward 10'] raise: TYSyntaxError
+!
+
+testUnknownStyleRaisesError
+    self should: [TYScriptProgram parse: 'style dotted forward 10'] raise: TYSyntaxError
 ! !
 
 TestCase subclass: #TYLSystemTest
@@ -293,5 +380,44 @@ testExportCreatesParentDirectory
     TYImageExporter exportTurtle: turtle to: file extent: 100 @ 100.
     [self assert: (TYImageExporter isValidPng: file)]
         ensure: [dir deleteAll]
+!
+
+testExportWithAppearanceProducesValidPng
+    | turtle file |
+    turtle := TYTurtle new.
+    turtle penColor: Color red.
+    turtle penWidth: 3.
+    turtle penStyle: #dashed.
+    turtle forward: 30.
+    turtle turnLeft: 90.
+    turtle forward: 20.
+    file := FileLocator temp / ('turtleyard-export-', UUID new asString, '.png').
+    TYImageExporter exportTurtle: turtle to: file extent: 120 @ 120.
+    [self assert: (TYImageExporter isValidPng: file)]
+        ensure: [file ensureDelete]
+! !
+
+TestCase subclass: #TYColorPaletteTest
+    instanceVariableNames: ''
+    classVariableNames: ''
+    package: 'Turtleyard-Tests'
+!
+!TYColorPaletteTest methodsFor: 'tests' stamp: 'Turtleyard 2026-08-02'!
+testNamedColorResolves
+    self assert: (TYColorPalette colorNamed: 'red') equals: Color red.
+    self assert: (TYColorPalette colorNamed: 'BLUE') equals: Color blue
+!
+
+testGreyAliasesGray
+    self assert: (TYColorPalette colorNamed: 'grey') equals: (TYColorPalette colorNamed: 'gray')
+!
+
+testUnknownColorIsNil
+    self assert: (TYColorPalette colorNamed: 'teal') isNil
+!
+
+testPaletteHasKnownNames
+    self assert: (TYColorPalette names includes: 'purple').
+    self assert: (TYColorPalette names includes: 'cyan')
 ! !
 
