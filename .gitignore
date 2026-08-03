@@ -1,0 +1,16 @@
+*.image
+*.changes
+*.sources
+*.stc
+pharo-vm/
+pharo-image/
+pharo-local/
+PharoDebug.log
+*.log
+output/
+*.png
+*.bmp
+.DS_Store
+Thumbs.db
+.idea/
+.vscode/

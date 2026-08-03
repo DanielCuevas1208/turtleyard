@@ -1,0 +1,37 @@
+name: Pharo checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out the source
+        uses: actions/checkout@v4
+
+      - name: Install Pharo 13
+        uses: demarey/pharo-setup-gha@main
+        with:
+          version: 13
+
+      - name: Run SUnit tests
+        shell: bash
+        run: "$PHARO --headless Pharo.image st scripts/run-tests.st"
+
+      - name: Run the demo
+        shell: bash
+        run: "$PHARO --headless Pharo.image st scripts/run-demo.st"
+
+      - name: Verify the exported PNG files
+        shell: bash
+        run: |
+          test -s output/square.png
+          test -s output/koch.png
+          file output/square.png | grep -q 'PNG image data'
+          file output/koch.png | grep -q 'PNG image data'

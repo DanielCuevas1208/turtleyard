@@ -1,0 +1,13 @@
+# A square followed by a short diagonal.
+to square [
+  repeat 4 [
+    forward 80
+    right 90
+  ]
+]
+square
+pen up
+forward 30
+pen down
+right 45
+forward 40

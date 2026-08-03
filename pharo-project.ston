@@ -1,0 +1,6 @@
+{
+    #name : 'Turtleyard',
+    #release : '0.1.0',
+    #pharo : '13.1.0',
+    #dependencies : [ ]
+}

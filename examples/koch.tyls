@@ -1,0 +1,6 @@
+# A Koch snowflake fixture.
+axiom: F--F--F
+iterations: 2
+angle: 60
+step: 4
+rule F -> F+F--F+F
