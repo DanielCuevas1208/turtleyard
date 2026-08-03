@@ -32,6 +32,8 @@ jobs:
         shell: bash
         run: |
           test -s output/square.png
+          test -s output/colors.png
           test -s output/koch.png
           file output/square.png | grep -q 'PNG image data'
+          file output/colors.png | grep -q 'PNG image data'
           file output/koch.png | grep -q 'PNG image data'

@@ -1,0 +1,23 @@
+# Four squares form a spiral with a different pen per square.
+color red
+width 2
+repeat 4 [ forward 40 right 90 ]
+pen up
+forward 60
+pen down
+color blue
+width 3
+repeat 4 [ forward 40 left 90 ]
+pen up
+forward 60
+pen down
+color green
+width 4
+repeat 4 [ forward 40 right 90 ]
+pen up
+forward 60
+pen down
+style dashed
+color orange
+width 5
+repeat 4 [ forward 40 left 90 ]

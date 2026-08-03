@@ -7,7 +7,7 @@ Error subclass: #TYSyntaxError
     package: 'Turtleyard-Core'
 !
 Object subclass: #TYTurtleSegment
-    instanceVariableNames: 'startPoint endPoint'
+    instanceVariableNames: 'startPoint endPoint color width style'
     classVariableNames: ''
     package: 'Turtleyard-Core'
 !
@@ -17,7 +17,7 @@ Object subclass: #TYTurtleState
     package: 'Turtleyard-Core'
 !
 Object subclass: #TYTurtle
-    instanceVariableNames: 'position heading penIsDown segments visitedPoints changeHandlers'
+    instanceVariableNames: 'position heading penIsDown penColor penWidth penStyle segments visitedPoints changeHandlers'
     classVariableNames: ''
     package: 'Turtleyard-Core'
 !
@@ -77,8 +77,13 @@ Object subclass: #TYLSystem
     package: 'Turtleyard-Core'
 !
 Object subclass: #TYTurtleRenderer
-    instanceVariableNames: 'turtle targetRectangle margin lineColor lineWidth scale drawingBounds'
+    instanceVariableNames: 'turtle targetRectangle margin scale drawingBounds'
     classVariableNames: ''
+    package: 'Turtleyard-Core'
+!
+Object subclass: #TYColorPalette
+    instanceVariableNames: ''
+    classVariableNames: 'NamedColors'
     package: 'Turtleyard-Core'
 !
 Morph subclass: #TYTurtleMorph
@@ -93,12 +98,19 @@ Object subclass: #TYImageExporter
 !
 !TYTurtleSegment class methodsFor: 'instance creation' stamp: 'Turtleyard 2026-08-02'!
 from: aStartPoint to: anEndPoint
-    ^ self new initializeFrom: aStartPoint to: anEndPoint! !
+    ^ self from: aStartPoint to: anEndPoint color: Color black width: 2 style: #solid
+!
+
+from: aStartPoint to: anEndPoint color: aColor width: aWidth style: aStyle
+    ^ self new initializeFrom: aStartPoint to: anEndPoint color: aColor width: aWidth style: aStyle! !
 
 !TYTurtleSegment methodsFor: 'initialization' stamp: 'Turtleyard 2026-08-02'!
-initializeFrom: aStartPoint to: anEndPoint
+initializeFrom: aStartPoint to: anEndPoint color: aColor width: aWidth style: aStyle
     startPoint := aStartPoint.
     endPoint := anEndPoint.
+    color := aColor.
+    width := aWidth.
+    style := aStyle.
     ^ self! !
 
 !TYTurtleSegment methodsFor: 'accessing' stamp: 'Turtleyard 2026-08-02'!
@@ -108,6 +120,18 @@ start
 
 end
     ^ endPoint
+!
+
+color
+    ^ color
+!
+
+width
+    ^ width
+!
+
+style
+    ^ style
 !
 
 length
@@ -142,6 +166,9 @@ initialize
     position := 0 @ 0.
     heading := 0.0.
     penIsDown := true.
+    penColor := Color black.
+    penWidth := 2.
+    penStyle := #solid.
     segments := OrderedCollection new.
     visitedPoints := OrderedCollection with: position.
     changeHandlers := OrderedCollection new.
@@ -152,6 +179,9 @@ reset
     position := 0 @ 0.
     heading := 0.0.
     penIsDown := true.
+    penColor := Color black.
+    penWidth := 2.
+    penStyle := #solid.
     segments removeAll.
     visitedPoints removeAll; add: position.
     self announceChange.
@@ -166,7 +196,13 @@ forward: aDistance
         (position y + (aDistance * radians sin)).
     position := destination.
     visitedPoints add: destination.
-    penIsDown ifTrue: [segments add: (TYTurtleSegment from: start to: destination)].
+    penIsDown ifTrue: [
+        segments add: (TYTurtleSegment
+            from: start
+            to: destination
+            color: penColor
+            width: penWidth
+            style: penStyle)].
     self announceChange.
     ^ destination
 !
@@ -204,6 +240,34 @@ penDown
 
 isPenDown
     ^ penIsDown
+!
+
+penColor
+    ^ penColor
+!
+
+penColor: aColor
+    penColor := aColor.
+    ^ self
+!
+
+penWidth
+    ^ penWidth
+!
+
+penWidth: aWidth
+    aWidth < 0 ifTrue: [TYSyntaxError signal: 'Pen width cannot be negative'].
+    penWidth := aWidth.
+    ^ self
+!
+
+penStyle
+    ^ penStyle
+!
+
+penStyle: aStyle
+    penStyle := aStyle.
+    ^ self
 ! !
 
 !TYTurtle methodsFor: 'state' stamp: 'Turtleyard 2026-08-02'!
@@ -527,10 +591,38 @@ parseInstruction
         next = 'up' ifTrue: [^ TYScriptCommand selector: #penUp argument: nil].
         next = 'down' ifTrue: [^ TYScriptCommand selector: #penDown argument: nil].
         TYSyntaxError signal: 'Pen expects up or down'].
+    token = 'color' ifTrue: [^ TYScriptCommand selector: #penColor: argument: self colorName].
+    token = 'width' ifTrue: [^ TYScriptCommand selector: #penWidth: argument: self nonNegativeNumber].
+    token = 'style' ifTrue: [^ TYScriptCommand selector: #penStyle: argument: self lineStyle].
     token = 'to' ifTrue: [TYSyntaxError signal: 'A procedure cannot be defined inside a block'].
     token = '[' ifTrue: [TYSyntaxError signal: 'Unexpected opening bracket'].
     token = ']' ifTrue: [TYSyntaxError signal: 'Unexpected closing bracket'].
     ^ TYScriptCall name: token
+!
+
+colorName
+    | name color |
+    self atEnd ifTrue: [TYSyntaxError signal: 'Color needs a name'].
+    name := self take asLowercase.
+    color := TYColorPalette colorNamed: name.
+    color ifNil: [TYSyntaxError signal: 'Unknown color: ', name].
+    ^ color
+!
+
+nonNegativeNumber
+    | number |
+    number := self number.
+    number < 0 ifTrue: [TYSyntaxError signal: 'Width cannot be negative'].
+    ^ number
+!
+
+lineStyle
+    | name |
+    self atEnd ifTrue: [TYSyntaxError signal: 'Style needs a name'].
+    name := self take asLowercase.
+    name = 'solid' ifTrue: [^ #solid].
+    name = 'dashed' ifTrue: [^ #dashed].
+    TYSyntaxError signal: 'Unknown style: ', name
 !
 
 number
@@ -558,6 +650,40 @@ take
 expect: token
     self current = token ifFalse: [TYSyntaxError signal: 'Expected: ', token].
     self take.
+! !
+
+!TYColorPalette class methodsFor: 'accessing' stamp: 'Turtleyard 2026-08-02'!
+colorNamed: aName
+    ^ self namedColors at: aName asLowercase ifAbsent: [nil]
+!
+
+names
+    ^ self namedColors keys sorted
+!
+
+namedColors
+    NamedColors ifNil: [self initializeNamedColors].
+    ^ NamedColors
+!
+
+initializeNamedColors
+    NamedColors := Dictionary new.
+    NamedColors
+        at: 'black' put: Color black;
+        at: 'white' put: Color white;
+        at: 'gray' put: Color gray;
+        at: 'grey' put: Color gray;
+        at: 'red' put: Color red;
+        at: 'orange' put: Color orange;
+        at: 'yellow' put: Color yellow;
+        at: 'green' put: Color green;
+        at: 'blue' put: Color blue;
+        at: 'purple' put: Color purple;
+        at: 'pink' put: Color pink;
+        at: 'brown' put: Color brown;
+        at: 'cyan' put: Color cyan;
+        at: 'magenta' put: Color magenta.
+    ^ NamedColors
 ! !
 
 !TYLSystem class methodsFor: 'instance creation' stamp: 'Turtleyard 2026-08-02'!
@@ -673,8 +799,6 @@ initializeTurtle: aTurtle in: aRectangle
     turtle := aTurtle.
     targetRectangle := aRectangle.
     margin := 20.
-    lineColor := Color black.
-    lineWidth := 2.
     drawingBounds := turtle bounds.
     scale := self calculateScale.
     ^ self
@@ -691,8 +815,33 @@ calculateScale
 
 !TYTurtleRenderer methodsFor: 'drawing' stamp: 'Turtleyard 2026-08-02'!
 renderOn: aCanvas
-    turtle segments do: [:segment |
-        aCanvas line: (self map: segment start) to: (self map: segment end) width: lineWidth color: lineColor]
+    turtle segments do: [:segment | self renderSegment: segment on: aCanvas]
+!
+
+renderSegment: aSegment on: aCanvas
+    | start end |
+    start := self map: aSegment start.
+    end := self map: aSegment end.
+    aSegment style = #dashed
+        ifTrue: [
+            self drawDashedLineFrom: start to: end on: aCanvas color: aSegment color width: aSegment width]
+        ifFalse: [
+            aCanvas line: start to: end width: aSegment width color: aSegment color]
+!
+
+drawDashedLineFrom: start to: end on: aCanvas color: aColor width: aWidth
+    | length unit dashOn dashOff offset a b |
+    length := start distanceTo: end.
+    length isZero ifTrue: [^ self].
+    unit := (end - start) / length.
+    dashOn := 6.0.
+    dashOff := 4.0.
+    offset := 0.0.
+    [offset < length] whileTrue: [
+        a := start + (unit * offset).
+        b := start + (unit * (length min: offset + dashOn)).
+        aCanvas line: a to: b width: aWidth color: aColor.
+        offset := offset + dashOn + dashOff].
 !
 
 map: aPoint
